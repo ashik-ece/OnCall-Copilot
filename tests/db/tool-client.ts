@@ -10,6 +10,8 @@ export async function toolClient(options: Omit<ServerOptions, 'db'> = {}) {
   const client = new Client({ name: 'test', version: '0' });
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(serverSide), client.connect(clientSide)]);
+  // Real clients list tools first, and from then on validate every result against its output schema.
+  await client.listTools();
 
   return {
     client,

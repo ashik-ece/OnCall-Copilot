@@ -73,20 +73,14 @@ exports[`tool contract > matches the snapshot 1`] = `
         },
         "points": {
           "items": {
-            "items": false,
+            "items": {
+              "type": [
+                "string",
+                "number",
+              ],
+            },
             "maxItems": 3,
             "minItems": 3,
-            "prefixItems": [
-              {
-                "type": "string",
-              },
-              {
-                "type": "number",
-              },
-              {
-                "type": "number",
-              },
-            ],
             "type": "array",
           },
           "maxItems": 100,
