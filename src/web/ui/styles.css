@@ -112,6 +112,79 @@ button[aria-pressed='true'] {
   white-space: nowrap;
 }
 
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 24px;
+}
+nav {
+  display: flex;
+  gap: 16px;
+}
+nav a[aria-current='page'] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.scroll {
+  overflow-x: auto;
+}
+tr.selected {
+  background: var(--plane);
+  font-weight: 600;
+}
+.notice {
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--warning);
+  border-radius: 6px;
+  background: var(--surface);
+  padding: 10px 12px;
+}
+.hint {
+  display: block;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+td.wide {
+  width: 34%;
+  min-width: 160px;
+  vertical-align: middle;
+}
+.interval {
+  position: relative;
+  display: block;
+  height: 12px;
+  background: var(--line);
+  border-radius: 0 4px 4px 0;
+}
+.interval .fill {
+  display: block;
+  height: 100%;
+  background: var(--model);
+  border-radius: 0 4px 4px 0;
+}
+.interval .whisker {
+  position: absolute;
+  top: 5px;
+  height: 2px;
+  background: var(--ink);
+}
+.interval .whisker::before,
+.interval .whisker::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 10px;
+  background: var(--ink);
+}
+.interval .whisker::before {
+  left: 0;
+}
+.interval .whisker::after {
+  right: 0;
+}
+
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));

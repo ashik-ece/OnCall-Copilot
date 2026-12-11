@@ -1,4 +1,4 @@
-// A read-only HTTP API over traces, plus the static files of the traces page.
+// A read-only HTTP API over traces and evaluation runs, plus the static files of the page.
 // Traces contain people's questions, so it listens on loopback or requires a token.
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -6,6 +6,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import type { Db } from '../../db/pool.ts';
 import type { Logger } from '../../shared/log.ts';
+import { getRun, listRuns } from './evals.ts';
 import { getStats, getTrace, listTraces } from './queries.ts';
 
 export type ApiOptions = {
@@ -15,6 +16,8 @@ export type ApiOptions = {
   log: Logger;
   token?: string;
   staticDir?: string;
+  /** Where `npm run eval` saves its runs. */
+  evalsDir?: string;
 };
 
 const LOOPBACK_NAMES = ['127.0.0.1', 'localhost', '[::1]'];
@@ -36,7 +39,7 @@ function hostName(header: string | undefined): string {
   }
 }
 
-export function createApiHandler({ db, slowMs, log, token, staticDir }: ApiOptions) {
+export function createApiHandler({ db, slowMs, log, token, staticDir, evalsDir }: ApiOptions) {
   const expected = token ? digest(`Bearer ${token}`) : null;
 
   const send = (
@@ -57,6 +60,13 @@ export function createApiHandler({ db, slowMs, log, token, staticDir }: ApiOptio
 
   async function api(url: URL, res: ServerResponse) {
     if (url.pathname === '/api/stats') return send(res, 200, await getStats(db));
+    if (url.pathname === '/api/evals') {
+      return send(res, 200, { runs: evalsDir ? await listRuns(evalsDir) : [] });
+    }
+    if (url.pathname.startsWith('/api/evals/')) {
+      const run = evalsDir ? await getRun(evalsDir, url.pathname.slice('/api/evals/'.length)) : null;
+      return run ? send(res, 200, run) : send(res, 404, { error: 'not found' });
+    }
     if (url.pathname === '/api/traces') {
       const wanted = url.searchParams.get('filter');
       const limit = Number(url.searchParams.get('limit') ?? 100);

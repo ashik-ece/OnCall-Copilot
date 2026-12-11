@@ -80,3 +80,16 @@ Checked on 2026-12-10 against a copy of the code without its secrets or data: 8 
 - **Access:** loopback by default, a bearer token otherwise, a Host-header check against DNS rebinding, and a read-only database session.
 - **The MCP role cannot read traces**, so the model cannot see other people's questions.
 - **The page is a static Vite build served by the same process as the API.** No router, chart or component library: the timeline is positioned divs, and the three step colors are checked for color-vision deficiency in light and dark.
+
+## Evaluation (Phase 6)
+
+- **80 questions, split before any tuning:** 50 for development, 30 held out. The held-out file is frozen by `evals/HELDOUT.sha256`; the harness and a test both refuse a changed file.
+- **The held-out set is not independent.** Its questions were written by the same author as the system prompt, after the prompt was written. A blind run on it checks against later tuning, not against that author's assumptions. Questions written by someone else would be a stronger test.
+- **Four modes.** `reference` plays a hand-written solution per question and needs no model: it checks the data, tools, verifier and scorers, and says nothing about a model. `record` and `replay` store and reuse real responses. `live` calls the model.
+- **Replay is keyed on the whole request** (prompt, tool definitions, messages and tool results). Any change is a miss, and a miss stops the run instead of being scored. Random pending-action IDs are replaced by placeholders so write cases replay.
+- **The held-out set is never recorded**, and a live held-out run has to be asked for with `--blind-run`.
+- **Every score is code.** Fact matching looks for whole values ("9.4" is not found in "19.4"), so it can reject a right answer that words a fact differently. Read the failed cases before trusting a correctness number.
+- **Intervals are 95% Wilson**, which stay sensible near 0% and 100% and on groups as small as three.
+- **A run records** the commit (marked `+dirty` if the tree had changes), prompt hash, question-file hash, model and mode.
+- **Evaluation requests are stored as traces** but left out of the traces list and totals.
+- **Run against a freshly seeded database.** Approving a pending action changes the world the questions describe.
