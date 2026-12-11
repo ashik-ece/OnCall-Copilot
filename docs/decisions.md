@@ -47,3 +47,11 @@ Checked on 2026-12-10 against a copy of the code without its secrets or data: 8 
 - **Fixed clock.** The synthetic world ends at `2026-11-20T12:00:00Z` (`SIM_NOW`). The blueprint did not set one; without it "recent deploys" has no meaning and recorded runs cannot be replayed.
 - **Three database roles.** The owner runs migrations and seeding. `copilot_app` runs the bot and approvals. `copilot_mcp` runs the tool server the model drives: it can read incident data and insert a `pending` action, and has no update or delete anywhere.
 - **Audit by trigger.** The database writes an audit row for every state change of a pending action, and rejects transitions that are not part of the state machine. The blueprint puts this in the approval service; in the database it cannot be skipped.
+
+## Agent and verifier (Phase 3)
+
+- **What the verifier checks:** every citation names an item returned in this request, and every number, time, date, version and record ID in the answer appears in the cited items. Rounding a decimal to fewer places is accepted. Numbers written as words are not checked.
+- **Derived numbers are rejected on purpose.** A correct difference or ratio is not in any tool result, so the system prompt tells the model to quote values instead of calculating. If the live runs show this pushing the unsupported-claim rate up, add the derived value to a tool's output rather than loosening the check.
+- **Echoing the question:** times, dates and IDs from the question are allowed. Plain quantities from the question are allowed only when the answer says the evidence is insufficient.
+- **An unverified draft is never shown.** After one failed repair the user sees which evidence holds up and which values failed.
+- **Second adapter:** a deterministic scripted provider. No second vendor is wired up.

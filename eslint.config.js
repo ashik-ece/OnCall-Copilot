@@ -15,6 +15,8 @@ export default defineConfig(
       // A dropped promise in a Slack handler is a silent failure.
       '@typescript-eslint/no-floating-promises': 'error',
       '@typescript-eslint/no-misused-promises': 'error',
+      // Dropping a field with a rest pattern is intentional.
+      '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true, argsIgnorePattern: '^_' }],
     },
   },
 );
