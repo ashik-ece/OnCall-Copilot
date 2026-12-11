@@ -100,6 +100,37 @@ describe('trace writer', () => {
     expect(found.spans[1].result_size).toBe(found.spans[1].result.length);
   });
 
+  it('stores both verdicts in full when the first answer passed', async () => {
+    const { traceId } = await ask(sequence(lookup, submit('INC-101 was resolved.')));
+    const { verdict } = (await getTrace(app, traceId))!.trace;
+    expect(verdict.firstVerdict.citations).toEqual(verdict.citations);
+  });
+
+  it('counts latency from when the bot received the message', async () => {
+    const { traceId } = await ask(sequence(lookup, submit('ok')));
+    // The test says the status line was posted 120 ms after the mention arrived.
+    expect((await getTrace(app, traceId))!.trace.duration_ms).toBeGreaterThanOrEqual(120);
+  });
+
+  it('keeps a step whose text would break naive redaction of JSON', async () => {
+    const recording = await createTracer(app, log).start({
+      id: 'tr_odd',
+      source: 'cli',
+      userId: 'cli',
+      question: 'q',
+      model: 'stub',
+      promptHash: 'h',
+    });
+    const args = {
+      url: 'see postgres://db.internal:5432/oncall',
+      to: 'bob@example.com',
+      typed: 'a literal \\u0000 and a real \u0000',
+    };
+    await recording.span({ type: 'tool', name: 't', args, startedAt: new Date(), latencyMs: 1 });
+    const [span] = (await getTrace(app, 'tr_odd'))!.spans;
+    expect(span.args).toEqual({ ...args, typed: 'a literal \\u0000 and a real ' });
+  });
+
   it('makes a slow tool stand out and findable', async () => {
     const quick = await ask(sequence(lookup, submit('ok')));
     const slow = await ask(sequence(lookup, submit('ok')), { faults: 'get_incident:delay:400' });

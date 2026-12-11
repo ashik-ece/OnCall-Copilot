@@ -19,7 +19,7 @@ Newest decisions are added to the section they belong to. The blueprint is the p
 | `chat:write` | Post answers, status updates and approval cards |
 | `connections:write` (app-level token) | Socket Mode, so no public URL is needed |
 
-No history scopes: follow-up context in a thread comes from stored traces.
+No history scopes: follow-up context in a thread comes from the database.
 
 ## MCP transport
 
@@ -74,6 +74,8 @@ Checked on 2026-12-10 against a copy of the code without its secrets or data: 8 
 ## Tracing and the read API (Phase 5)
 
 - **Traces live in Postgres**, not in a tracing service, so one query joins a request to its pending actions. OpenTelemetry export (the stretch item) is not built.
+- **Latency** runs from the moment the bot receives the message to the moment the answer is ready to post. The final Slack update is not included.
+- **Approval-to-action latency** is in the bot log (`action executed`, with `ms`). The audit rows for approval and execution share one transaction, so their timestamps cannot measure it.
 - **Stored text is redacted and truncated** (arguments at 4,000 characters, results at 8,000), with the original size recorded.
 - **Recording never fails a request.** A write error is logged and the answer still goes out.
 - **"Failed" means** the request ended badly (error, unverified, budget, refused) or a model or tool call inside it failed. An answer that was repaired and then passed is not a failure.

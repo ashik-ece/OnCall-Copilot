@@ -29,9 +29,12 @@ export type Recording = {
 export type Tracer = { start: (trace: TraceStart) => Promise<Recording> };
 
 // Postgres text cannot hold a NUL character.
-const clean = (text: string) => redactString(text).replaceAll('\u0000', '');
+const noNul = (text: string) => text.replaceAll('\u0000', '');
+const clean = (text: string) => noNul(redactString(text));
+// Redaction happens on each value before it is encoded. Pattern-matching the finished JSON
+// could run across its quotes and leave something that no longer parses.
 const serialize = (value: unknown) =>
-  clean(JSON.stringify(redact(value)) ?? 'null').replaceAll('\\u0000', '');
+  JSON.stringify(redact(value), (_key, item) => (typeof item === 'string' ? noNul(item) : item)) ?? 'null';
 
 function payload(value: unknown) {
   if (value === undefined) return { text: null, size: null };
@@ -57,7 +60,8 @@ export function createTracer(db: Db, log: Logger): Tracer {
 
   return {
     async start(trace) {
-      const startedAt = Date.now();
+      // Latency runs from when the message arrived, so it includes posting the status line.
+      const startedAt = Date.now() - (trace.firstStatusMs ?? 0);
       let seq = 0;
       await safely('trace start', trace.id, () =>
         db.query(

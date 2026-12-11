@@ -79,6 +79,10 @@ jobs:
           curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:8788/api/evals |
             jq -e '.runs[0].split == "dev" and .runs[0].n == 50'
           curl --fail --silent http://127.0.0.1:8788/ | grep -q 'id="root"'
-      - run: docker compose --profile slack config --quiet
+      - name: The bot is not given the database owner's password, even if .env holds it
+        run: |
+          echo 'ADMIN_DATABASE_URL=postgres://owner:secret@db:5432/oncall' > .env
+          docker compose --profile slack config --format json |
+            jq -e '.services.slack.environment.ADMIN_DATABASE_URL == ""'
       - if: failure()
         run: docker compose logs

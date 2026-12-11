@@ -106,6 +106,9 @@ describe('approving', () => {
     const { data } = await tools.call('create_ticket', ticket, 'U_REQUESTER', `tr_appr_${n++}`);
     const outcome = await service().decide(data.item_id, ONCALL, 'approve');
     expect(outcome).toMatchObject({ kind: 'executed', record: expect.stringMatching(/^TKT-\d+$/) });
+    // Stored with the action, so a card redrawn later still names it.
+    if (outcome.kind !== 'executed') throw new Error(outcome.kind);
+    expect(outcome.action.record).toBe(outcome.record);
     const { rows } = await app.query('SELECT title, created_by, action_id FROM tickets');
     expect(rows).toEqual([{ title: ticket.title, created_by: 'U_REQUESTER', action_id: data.item_id }]);
   });

@@ -232,3 +232,11 @@ describe('agent loop', () => {
     expect((await result).status).toBe('refused');
   });
 });
+
+describe('an empty model turn', () => {
+  it('is not sent back, because the API rejects a message with no content', async () => {
+    const { result, requests } = run(sequence({ stopReason: 'end_turn' }, lookup, submit('Peak was 9.4.')));
+    expect((await result).status).toBe('answered');
+    expect(requests[1].messages.map((message) => message.role)).toEqual(['user', 'user']);
+  });
+});

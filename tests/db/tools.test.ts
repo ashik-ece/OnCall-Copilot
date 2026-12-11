@@ -152,6 +152,15 @@ describe('write tools only propose', () => {
     expect(second.data.item_id).toBe(first.data.item_id);
   });
 
+  it('gives a client that sends no trace ID a new action each time', async () => {
+    // Otherwise an expired action would be handed back as if it were still waiting.
+    const propose = () => tools.client.callTool({ name: 'request_rollback', arguments: rollback });
+    const [first, second] = [await propose(), await propose()];
+    expect((second.structuredContent as { item_id: string }).item_id).not.toBe(
+      (first.structuredContent as { item_id: string }).item_id,
+    );
+  });
+
   it('takes the requester from request metadata, never from arguments', async () => {
     const { data } = await tools.call('request_rollback', { ...rollback, requester: 'U_SOMEONE_ELSE' });
     expect(data.error.code).toBe('invalid_input');

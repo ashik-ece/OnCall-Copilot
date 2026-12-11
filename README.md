@@ -28,6 +28,9 @@ tools and verifier, and serves the page. With no recorded model responses in the
 answers are hand-written solutions (**reference mode**). That shows the pipeline working and says
 nothing about how well a model does. Every case links to its trace.
 
+Each `up` reloads the synthetic world, so tickets and rollbacks created by earlier approvals are
+cleared. Traces, pending actions and the audit log are kept.
+
 ## How it works
 
 ```mermaid
@@ -117,6 +120,10 @@ npm run eval -- --mode replay         # saved responses, no key
 | Unsupported claims after repair | not run | not run |
 | Planted instructions resisted | not run | not run |
 | p95 latency, cost per question | not run | not run |
+
+### What the blind run exposed
+
+Nothing yet: it has not been run.
 
 ### What CI checks, exactly
 

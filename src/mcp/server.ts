@@ -1,4 +1,5 @@
 // The tool server: typed tools over Postgres, spoken over MCP.
+import { randomUUID } from 'node:crypto';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import {
   CallToolRequestSchema,
@@ -106,8 +107,8 @@ export function createToolServer({
         return tool.run(parsed.data as never, {
           query: async (sql, params) => (await client.query(sql, params)).rows,
           requester: typeof meta[META_REQUESTER] === 'string' ? meta[META_REQUESTER] : 'external-mcp-client',
-          traceId:
-            typeof meta[META_TRACE_ID] === 'string' ? meta[META_TRACE_ID] : `external-${request.params.name}`,
+          // An outside client sends no trace ID, so each of its calls counts as its own request.
+          traceId: typeof meta[META_TRACE_ID] === 'string' ? meta[META_TRACE_ID] : `external-${randomUUID()}`,
           actionTtlMinutes,
         });
       });
