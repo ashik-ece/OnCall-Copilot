@@ -11,6 +11,16 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: copilot
+          POSTGRES_PASSWORD: copilot
+          POSTGRES_DB: oncall
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U copilot" --health-interval 2s --health-timeout 3s --health-retries 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -25,3 +35,11 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
+
+  compose:
+    # "docker compose up" must produce a seeded database from a fresh clone.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose run --build --rm setup
+      - run: test "$(docker compose exec -T db psql -U copilot -d oncall -tAc 'SELECT count(*) FROM metrics')" = 40340

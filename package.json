@@ -14,7 +14,9 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm test",
-    "secrets:scan": "node scripts/secret-scan.ts"
+    "secrets:scan": "node scripts/secret-scan.ts",
+    "db:setup": "node --env-file-if-exists=.env src/db/setup.ts",
+    "db:roster": "node --env-file-if-exists=.env src/db/roster.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
