@@ -79,3 +79,4 @@ Checked on 2026-12-10 against a copy of the code without its secrets or data: 8 
 - **"Failed" means** the request ended badly (error, unverified, budget, refused) or a model or tool call inside it failed. An answer that was repaired and then passed is not a failure.
 - **Access:** loopback by default, a bearer token otherwise, a Host-header check against DNS rebinding, and a read-only database session.
 - **The MCP role cannot read traces**, so the model cannot see other people's questions.
+- **The page is a static Vite build served by the same process as the API.** No router, chart or component library: the timeline is positioned divs, and the three step colors are checked for color-vision deficiency in light and dark.

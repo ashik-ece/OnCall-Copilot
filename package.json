@@ -11,7 +11,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p src/web/ui && tsc -p tests/ui",
     "test": "vitest run",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm test",
     "secrets:scan": "node scripts/secret-scan.ts",
@@ -20,7 +20,9 @@
     "mcp": "node --env-file-if-exists=.env src/mcp/main.ts",
     "ask": "node --env-file-if-exists=.env src/agent/cli.ts",
     "slack": "node --env-file-if-exists=.env src/slack/main.ts",
-    "web": "node --env-file-if-exists=.env src/web/api/main.ts"
+    "web": "node --env-file-if-exists=.env src/web/api/main.ts",
+    "build:web": "vite build",
+    "web:dev": "vite"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
