@@ -157,7 +157,7 @@ export const listDeploys = defineTool({
       deployed_at: Date;
       author: string;
       summary: string;
-    }>(`SELECT * FROM deploys ${filter} ORDER BY deployed_at DESC, id DESC LIMIT $4`, [
+    }>(`SELECT * FROM deploys ${filter} ORDER BY deployed_at ASC, id ASC LIMIT $4`, [
       ...params,
       args.limit ?? 10,
     ]);
