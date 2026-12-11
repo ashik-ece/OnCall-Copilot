@@ -62,10 +62,13 @@ export async function connectToolHost(transport: Transport): Promise<ToolHost> {
   };
 }
 
+// Settings the tool server reads, taken from this process's environment when set there.
+const INHERITED = ['PATH', 'LOG_LEVEL', 'SIM_NOW', 'TOOL_TIMEOUT_MS', 'ACTION_TTL_MINUTES', 'FAULT_INJECT'];
+
 /** Starts the MCP server as a child process. It gets only the variables it needs. */
 export function stdioToolServer(env: Record<string, string | number | undefined>): Transport {
   const passed = Object.fromEntries(
-    Object.entries({ PATH: process.env.PATH, LOG_LEVEL: process.env.LOG_LEVEL, ...env })
+    Object.entries({ ...Object.fromEntries(INHERITED.map((key) => [key, process.env[key]])), ...env })
       .filter(([, value]) => value !== undefined && value !== '')
       .map(([key, value]) => [key, String(value)]),
   );

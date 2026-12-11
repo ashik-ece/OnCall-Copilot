@@ -3,8 +3,9 @@ import pg from 'pg';
 export type Db = pg.Pool;
 export type Tx = pg.PoolClient;
 
-export function createPool(connectionString: string, max = 10): Db {
-  const pool = new pg.Pool({ connectionString, max });
+export function createPool(connectionString: string, max = 10, { readOnly = false } = {}): Db {
+  const options = readOnly ? '-c default_transaction_read_only=on' : undefined;
+  const pool = new pg.Pool({ connectionString, max, options });
   // An idle client losing its connection must not crash the process.
   pool.on('error', () => {});
   return pool;
