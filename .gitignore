@@ -6,3 +6,7 @@
 # Dependencies and OS files
 node_modules/
 .DS_Store
+
+# Build output and local evaluation runs
+dist/
+evals/results/

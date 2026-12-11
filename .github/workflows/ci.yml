@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: copilot
+          POSTGRES_PASSWORD: copilot
+          POSTGRES_DB: oncall
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U copilot" --health-interval 2s --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run secrets:scan
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm run build:web
+      - run: npm test
+
+  eval-gate:
+    # Scores the dev set offline against evals/thresholds.json and checks the held-out set is unchanged.
+    # It calls no model: see "Live evaluation" for that.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: copilot
+          POSTGRES_PASSWORD: copilot
+          POSTGRES_DB: oncall
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U copilot" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      ADMIN_DATABASE_URL: postgres://copilot:copilot@127.0.0.1:5433/oncall
+      DATABASE_URL: postgres://copilot_app:copilot_app@127.0.0.1:5433/oncall
+      MCP_DATABASE_URL: postgres://copilot_mcp:copilot_mcp@127.0.0.1:5433/oncall
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run db:setup
+      - run: npm run eval:gate
+
+  compose:
+    # A fresh clone with no keys must come up with a seeded database, a scored evaluation and the page.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up --build -d
+      - run: test "$(docker compose exec -T db psql -U copilot -d oncall -tAc 'SELECT count(*) FROM metrics')" = 40340
+      - name: The page is served with an evaluation run in it
+        run: |
+          curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:8788/api/evals |
+            jq -e '.runs[0].split == "dev" and .runs[0].n == 50'
+          curl --fail --silent http://127.0.0.1:8788/ | grep -q 'id="root"'
+      - name: The bot is not given the database owner's password, even if .env holds it
+        run: |
+          echo 'ADMIN_DATABASE_URL=postgres://owner:secret@db:5432/oncall' > .env
+          docker compose --profile slack config --format json |
+            jq -e '.services.slack.environment.ADMIN_DATABASE_URL == ""'
+      - if: failure()
+        run: docker compose logs
