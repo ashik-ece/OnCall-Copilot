@@ -324,9 +324,8 @@ Settings are environment variables, validated at startup. Names are listed in
 
 | Document | Contents |
 | -------- | -------- |
-| [Design decisions](docs/decisions.md) | Choices made, tradeoffs, and departures from the plan |
+| [Design decisions](docs/decisions.md) | Choices made and their tradeoffs |
 | [Blind run](docs/blind-run.md) | How to run the held-out set once, and what to record |
-| [Blueprint](docs/blueprint.md) | The original architecture and execution plan |
 | [Changelog](CHANGELOG.md) | What is in each release |
 | [Contributing](CONTRIBUTING.md) | Branches, checks and pull requests |
 | [Security](SECURITY.md) | Reporting and the security boundaries |
