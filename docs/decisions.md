@@ -1,0 +1,43 @@
+# Decisions
+
+Newest decisions are added to the section they belong to. The blueprint is the plan; this file records what was chosen and where the build departs from it.
+
+## Model and provider
+
+- **Pinned model:** `claude-opus-5-5` (the `MODEL` variable). It is the current default Claude model. `claude-sonnet-5-5` costs about half as much; switching is a one-line config change, followed by a new live run before trusting it.
+- **Effort:** `medium`, set explicitly. Thinking is always on for this model.
+- **Refusal fallbacks:** on (`REFUSAL_FALLBACKS`). If the model declines a request, the API retries it on another model. Every trace records the model that actually answered.
+- **Departure from the blueprint:** it asks for a low temperature to control variance. This model rejects sampling parameters, so there is no temperature setting. Variance is handled by running live numbers three times and reporting the spread.
+- **Departure:** forced tool choice is also rejected, so `submit_answer` is required by the system prompt plus one nudge, not by the API.
+
+## Slack scopes
+
+| Scope | Why |
+| --- | --- |
+| `app_mentions:read` | Receive mentions |
+| `commands` | The `/oncall` slash command |
+| `chat:write` | Post answers, status updates and approval cards |
+| `connections:write` (app-level token) | Socket Mode, so no public URL is needed |
+
+No history scopes: follow-up context in a thread comes from stored traces.
+
+## MCP transport
+
+stdio. The agent starts the server as a child process, and the same command works from any local MCP client or inspector. Streamable HTTP is not built.
+
+## healthSync audit (Day 1)
+
+Checked on 2026-12-10 against a copy of the code without its secrets or data: 8 of 8 tests pass and the typecheck is clean.
+
+| README claim | Code | Result |
+| --- | --- | --- |
+| Hevy workouts into SQLite, served over MCP | `sync.ts`, `db.ts`, `server.ts` | Matches |
+| HealthifyMe nutrition not implemented | No such code | Matches (already disclosed) |
+| Uses Hevy's private API | `hevy.ts` | Matches (already disclosed) |
+| Five tools | Five `registerTool` calls | Matches |
+| Listens on 127.0.0.1:8787, syncs every 15 minutes | `main.ts`, `config.ts` | Matches |
+| Only Anthropic addresses plus the secret path | `server.ts` | Matches; relies on the tunnel appending `X-Forwarded-For` |
+| Blocked requests are logged to `data/server.log` | The server only writes to the console | **Was wrong.** README fixed |
+| Setup instructions | Uses `pbpaste` and Node's built-in SQLite | **Missing** macOS and Node 24 requirements. README fixed |
+
+**Decision:** worth a one-line resume mention ("MCP server that serves my Hevy training history to Claude"). No GitHub pin for now: the project is not on GitHub, depends on a private API and implements one of its two intended sources.
