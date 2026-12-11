@@ -22,7 +22,8 @@
     "slack": "node --env-file-if-exists=.env src/slack/main.ts",
     "web": "node --env-file-if-exists=.env src/web/api/main.ts",
     "build:web": "vite build",
-    "web:dev": "vite"
+    "web:dev": "vite",
+    "eval": "node --env-file-if-exists=.env src/eval/cli.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

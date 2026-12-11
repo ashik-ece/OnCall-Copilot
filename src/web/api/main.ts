@@ -1,4 +1,4 @@
-// The traces page and its API: npm run web
+// The traces and evaluation page and its API: npm run web
 import { createServer } from 'node:http';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +20,7 @@ const handle = createApiHandler({
   slowMs: config.SLOW_TRACE_MS,
   token: config.WEB_API_TOKEN,
   staticDir,
+  evalsDir: fileURLToPath(new URL('../../../evals/results', import.meta.url)),
   log,
 });
 const server = createServer((req, res) => void handle(req, res));

@@ -61,6 +61,41 @@ export type Span = {
   started_at: string;
 };
 
+export type Rate = { k: number; n: number; rate: number | null; low: number | null; high: number | null };
+
+export type EvalSummary = {
+  runId: string;
+  startedAt: string;
+  split: string;
+  mode: string;
+  model: string;
+  promptHash: string;
+  commit: string;
+  datasetSha256: string;
+  n: number;
+  metrics: Record<string, Rate>;
+  byCategory: Record<string, { n: number; correct: number; tool_selection: number }>;
+  efficiency: {
+    meanSteps: number | null;
+    meanTokens: number | null;
+    totalCostUsd: number | null;
+    medianMs: number | null;
+    p95Ms: number | null;
+  };
+};
+
+export type EvalCaseResult = {
+  id: string;
+  category: string;
+  question: string;
+  status: string;
+  answer: string;
+  traceId: string;
+  score: { correct: boolean; problems: string[] };
+};
+
+export type EvalRun = EvalSummary & { cases: EvalCaseResult[] };
+
 export type Stats = {
   requests: number;
   median_ms: number | null;

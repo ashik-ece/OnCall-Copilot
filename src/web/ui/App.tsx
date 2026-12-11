@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useData } from './api.ts';
+import { EvalPage } from './EvalPage.tsx';
 import { Problem } from './Problem.tsx';
 import { TraceDetail } from './TraceDetail.tsx';
 import { TraceList } from './TraceList.tsx';
@@ -22,15 +23,27 @@ function TracePage({ id }: { id: string }) {
 }
 
 export function App() {
-  const trace = /^#\/trace\/(tr_[A-Za-z0-9_]+)$/.exec(useHash())?.[1];
+  const hash = useHash();
+  const trace = /^#\/trace\/(tr_[A-Za-z0-9_]+)$/.exec(hash)?.[1];
+  const evaluation = /^#\/eval(?:\/([a-z0-9-]+))?$/.exec(hash);
   return (
     <>
       <header>
         <h1>
-          <a href="#/">OnCall Copilot traces</a>
+          <a href="#/">OnCall Copilot</a>
         </h1>
+        <nav>
+          <a href="#/" aria-current={evaluation ? undefined : 'page'}>
+            Traces
+          </a>
+          <a href="#/eval" aria-current={evaluation ? 'page' : undefined}>
+            Evaluation
+          </a>
+        </nav>
       </header>
-      <main>{trace ? <TracePage id={trace} /> : <TraceList />}</main>
+      <main>
+        {evaluation ? <EvalPage runId={evaluation[1]} /> : trace ? <TracePage id={trace} /> : <TraceList />}
+      </main>
     </>
   );
 }

@@ -29,6 +29,16 @@ export const mcpSchema = z.object({
   FAULT_INJECT: z.string().default(''),
 });
 
+// DATABASE_URL is optional: with it, each evaluated request is also stored as a trace.
+export const evalSchema = z.object({
+  MCP_DATABASE_URL: postgresUrl,
+  DATABASE_URL: postgresUrl.optional(),
+  MAX_STEPS: positive(8),
+  TOKEN_BUDGET: positive(120_000),
+  WALL_CLOCK_MS: positive(120_000),
+  SIM_NOW: z.iso.datetime().default(SEED_NOW),
+});
+
 const agentShape = {
   DATABASE_URL: postgresUrl,
   MCP_DATABASE_URL: postgresUrl,

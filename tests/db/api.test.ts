@@ -61,6 +61,15 @@ beforeAll(async () => {
             ('tr_4', 1, 'tool', 'list_deploys', 10, NULL, false, now()),
             ('tr_4', 2, 'verify', 'verify_answer', 1, 'verification_failed', false, now())`,
   );
+  // A slow, failed evaluation run, which must not show up in any list or total below.
+  await admin.query(
+    `INSERT INTO traces (id, source, user_id, question, status, duration_ms, cost_usd, model, prompt_hash, steps)
+     VALUES ('tr_eval_1', 'eval', 'U_EVAL', 'eval question', 'error', 90000, 9, 'm', 'h', 1)`,
+  );
+  await admin.query(
+    `INSERT INTO spans (trace_id, seq, type, name, latency_ms, error_code, is_retry, started_at)
+     VALUES ('tr_eval_1', 1, 'tool', 'get_metric', 10, 'timeout', true, now())`,
+  );
   get = await start();
 });
 
@@ -86,6 +95,10 @@ describe('traces API', () => {
     const { body } = await get('/api/traces/tr_3');
     expect(body.trace.question).toBe('question 3');
     expect(body.spans.map((span: { seq: number }) => span.seq)).toEqual([1, 2]);
+  });
+
+  it('still opens an evaluation trace by ID', async () => {
+    expect((await get('/api/traces/tr_eval_1')).body.trace.source).toBe('eval');
   });
 
   it('computes the aggregates', async () => {
