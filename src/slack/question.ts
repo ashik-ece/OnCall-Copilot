@@ -1,6 +1,5 @@
 // What happens after Slack has been acknowledged: dedupe, status line, answer.
 import { newTraceId, type Assistant } from '../agent/assistant.ts';
-import type { AgentResult } from '../agent/loop.ts';
 import type { Logger } from '../shared/log.ts';
 import { createLimiter } from './limiter.ts';
 import { context, escape, renderAnswer, renderFailure, statusLine, type Message } from './render.ts';
@@ -30,11 +29,8 @@ export type QuestionDeps = {
   webBaseUrl: string;
   maxConcurrent: number;
   statusIntervalMs?: number;
-  /** Runs once an answer is posted, for example to add approval cards to the thread. */
-  afterAnswer?: (
-    result: AgentResult,
-    where: { traceId: string; channel: string; threadTs: string },
-  ) => Promise<void>;
+  /** Runs after the reply, even a failed one: used to add approval cards to the thread. */
+  afterAnswer?: (where: { traceId: string; channel: string; threadTs: string }) => Promise<void>;
 };
 
 const MAX_QUESTION = 2_000;
@@ -85,10 +81,15 @@ export function createQuestionHandler(deps: QuestionDeps) {
         };
 
         let message: Message;
-        let result: AgentResult | undefined;
         try {
           const history = incoming.threadTs ? await deps.store.history(channel, threadTs) : [];
-          result = await deps.assistant.ask({ question, history, requester: userId, traceId, onStatus });
+          const result = await deps.assistant.ask({
+            question,
+            history,
+            requester: userId,
+            traceId,
+            onStatus,
+          });
           message = renderAnswer(result, traceId, deps.webBaseUrl);
           await deps.store.addTurn(channel, threadTs, { question, answer: result.answer });
         } catch (error) {
@@ -101,7 +102,8 @@ export function createQuestionHandler(deps: QuestionDeps) {
         // A slash command leaves no message of its own, so keep the question visible above the answer.
         const blocks = message.blocks && asked ? [context(asked.trim()), ...message.blocks] : message.blocks;
         await deps.messenger.update({ channel, ts: status.ts, text: asked + message.text, blocks });
-        if (result) await deps.afterAnswer?.(result, { traceId, channel, threadTs });
+        // A proposal may have been recorded even if the answer then failed.
+        await deps.afterAnswer?.({ traceId, channel, threadTs });
       } finally {
         release();
       }
