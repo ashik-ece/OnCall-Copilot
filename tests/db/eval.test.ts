@@ -50,6 +50,7 @@ const run = (cases: EvalCase[], mode: Mode, over: Partial<RunOptions> = {}) =>
     now: SEED_NOW,
     recordingsDir: recordings,
     commit: 'test',
+    requested: { model: 'fake-model', effort: 'medium' },
     ...over,
   });
 
@@ -104,5 +105,11 @@ describe('evaluation against the seeded database', () => {
     const { cases } = await loadCases('dev');
     const changed = run([cases[0]], 'replay', { prompt: { text: 'A different prompt.', hash: 'other' } });
     await expect(changed).rejects.toThrow(/re-record/);
+  });
+
+  it('fails loudly when the model or effort is not the recorded one', async () => {
+    const { cases } = await loadCases('dev');
+    const other = run([cases[0]], 'replay', { requested: { model: 'another-model', effort: 'medium' } });
+    await expect(other).rejects.toThrow(/recorded with fake-model/);
   });
 });

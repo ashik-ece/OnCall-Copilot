@@ -33,6 +33,9 @@ export const mcpSchema = z.object({
 export const evalSchema = z.object({
   MCP_DATABASE_URL: postgresUrl,
   DATABASE_URL: postgresUrl.optional(),
+  // A recording is only replayed for the model and effort it was made with.
+  MODEL: z.string().default('claude-opus-5-5'),
+  EFFORT: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).default('medium'),
   MAX_STEPS: positive(8),
   TOKEN_BUDGET: positive(120_000),
   WALL_CLOCK_MS: positive(120_000),

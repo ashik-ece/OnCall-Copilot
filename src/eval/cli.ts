@@ -1,18 +1,12 @@
 // npm run eval -- [--split dev|heldout] [--mode reference|replay|record|live] [--case ID] [--blind-run]
-import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { loadSystemPrompt } from '../agent/prompt.ts';
-import { connectToolHost, stdioToolServer } from '../agent/tool-host.ts';
 import { agentSchema, evalSchema, loadConfigOrExit } from '../config.ts';
-import { createPool } from '../db/pool.ts';
 import { createProvider } from '../providers/index.ts';
-import { loadPrices } from '../providers/pricing.ts';
-import { createLogger } from '../shared/log.ts';
-import { createTracer } from '../tracing/tracer.ts';
 import { evalsPath, loadCases, SPLITS, type Split } from './dataset.ts';
 import { format } from './format.ts';
+import { openHarness } from './harness.ts';
 import { ReplayMiss } from './providers.ts';
 import { MODES, runCases, type Mode } from './runner.ts';
 
@@ -45,42 +39,19 @@ if (split === 'heldout' && mode === 'live' && !values['blind-run']) {
 const config = loadConfigOrExit(evalSchema);
 const live = mode === 'live' || mode === 'record' ? createProvider(loadConfigOrExit(agentSchema)) : undefined;
 
-// "+dirty" marks a run of code that is not in any commit, so its numbers are not quoted as that commit's.
-function commit(): string {
-  try {
-    const git = (...args: string[]) =>
-      execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    return git('rev-parse', 'HEAD') + (git('status', '--porcelain') ? '+dirty' : '');
-  } catch {
-    return process.env.GIT_COMMIT ?? 'unknown';
-  }
-}
-
 const { cases, hash } = await loadCases(split);
 const chosen = values.case ? cases.filter((c) => c.id === values.case) : cases;
 if (chosen.length === 0) stop(`There is no case ${values.case} in the ${split} set.`);
 
-const db = config.DATABASE_URL ? createPool(config.DATABASE_URL, 3) : null;
-const tools = await connectToolHost(stdioToolServer({ MCP_DATABASE_URL: config.MCP_DATABASE_URL }));
+const harness = await openHarness(config);
 try {
   const run = await runCases({
+    ...harness.options,
     cases: chosen,
     split,
     mode,
     datasetHash: hash,
-    tools,
     live,
-    prompt: loadSystemPrompt(),
-    prices: loadPrices(),
-    now: config.SIM_NOW,
-    recordingsDir: evalsPath('recordings'),
-    commit: commit(),
-    limits: {
-      maxSteps: config.MAX_STEPS,
-      tokenBudget: config.TOKEN_BUDGET,
-      wallClockMs: config.WALL_CLOCK_MS,
-    },
-    tracer: db ? createTracer(db, createLogger('eval')) : undefined,
     onCase: (c) => process.stderr.write(c.score.correct ? '.' : 'x'),
   });
   process.stderr.write('\n');
@@ -95,6 +66,5 @@ try {
   console.error(error.message);
   process.exitCode = 1;
 } finally {
-  await tools.close();
-  await db?.end();
+  await harness.close();
 }
