@@ -1,6 +1,6 @@
 // The question sets. One JSON object per line in evals/<split>.jsonl.
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
@@ -59,6 +59,11 @@ const EVALS = new URL('../../evals/', import.meta.url);
 export const evalsPath = (name: string) => fileURLToPath(new URL(name, EVALS));
 
 export const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
+
+export async function hasRecordings(split: Split): Promise<boolean> {
+  const files = await readdir(evalsPath(`recordings/${split}`)).catch(() => []);
+  return files.some((name) => name.endsWith('.json'));
+}
 
 export async function loadCases(split: Split): Promise<{ cases: EvalCase[]; hash: string }> {
   const text = await readFile(evalsPath(`${split}.jsonl`), 'utf8');

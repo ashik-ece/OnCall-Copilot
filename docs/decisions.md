@@ -102,3 +102,10 @@ Checked on 2026-12-10 against a copy of the code without its secrets or data: 8 
 - **What a replay still cannot catch:** the model behaving differently today. That is the manual **Live evaluation** workflow's job.
 - **A failing job does not by itself stop a merge.** That needs branch protection requiring the check, which is not configured here.
 - **Shown to fail:** [pull request 12](https://github.com/ashik-ece/OnCall-Copilot/pull/12) made `list_deploys` return the oldest deploys first; `eval-gate` failed and it was closed unmerged. The blueprint's proof with a damaged system prompt needs recordings, so it has not been done.
+
+## Packaging
+
+- **`docker compose up --build` needs no keys.** It seeds, scores the development set offline and serves the page. The Slack bot is behind the `slack` profile because it needs tokens.
+- **Only `setup` gets the database owner's password.** The other services run as the two restricted roles.
+- **The page is published on the host's loopback interface only,** which is why the container may listen on all of its own without a token.
+- **The README quotes no model numbers,** because no run against a model has happened. Fill its results table from saved run files only.

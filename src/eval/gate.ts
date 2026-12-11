@@ -1,8 +1,8 @@
 // npm run eval:gate: what CI runs. It never calls a model.
-import { readdir, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { evalSchema, loadConfigOrExit } from '../config.ts';
-import { evalsPath, loadCases } from './dataset.ts';
+import { evalsPath, hasRecordings, loadCases } from './dataset.ts';
 import { format } from './format.ts';
 import { openHarness } from './harness.ts';
 import { ReplayMiss } from './providers.ts';
@@ -19,7 +19,6 @@ const repo = fileURLToPath(new URL('../..', import.meta.url));
 const changed = rewrites(repo, 'evals/HELDOUT.sha256');
 if (changed.length) problems.push(`The held-out hash was rewritten in ${changed.join(', ')}.`);
 
-const recordings = await readdir(evalsPath('recordings/dev')).catch(() => []);
 const harness = await openHarness(config);
 try {
   const { cases, hash } = await loadCases('dev');
@@ -30,7 +29,7 @@ try {
   console.log(format(reference));
   problems.push(...below('reference', reference.metrics, thresholds.reference));
 
-  if (recordings.some((name) => name.endsWith('.json'))) {
+  if (await hasRecordings('dev')) {
     try {
       const replay = await run('replay');
       console.log(`\n${format(replay)}`);
