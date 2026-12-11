@@ -1,0 +1,9 @@
+dist
+node_modules
+package-lock.json
+evals/recordings
+evals/results
+*.jsonl
+*.md
+tests/unit/__snapshots__
+tests/db/__snapshots__
