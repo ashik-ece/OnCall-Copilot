@@ -61,3 +61,12 @@ Checked on 2026-12-10 against a copy of the code without its secrets or data: 8 
 - Follow-ups in a thread get the last 4 questions and answers from the database, so the app needs no history scopes.
 - Link unfurling is off, and all model, record and user text is escaped, so an answer cannot ping a channel or hide a link.
 - A slash command has no message of its own, so the bot's reply repeats the question.
+
+## Approvals (Phase 4, writing)
+
+- **Approve and execute happen in one transaction.** An action is never left `approved` but not executed. If execution fails it stays `pending` and the failure is audited.
+- **Three layers against double execution:** a row lock on the action, a compare-and-set from the expected state, and a database trigger that refuses any other transition.
+- **A rollback proposed against a version that is no longer running is expired, not executed.** The approver agreed to "from X to Y".
+- **Self-approval is blocked** unless `ALLOW_SELF_APPROVAL=true`, which exists for solo demos. A requester on the roster can still reject their own request.
+- **The roster lives in the database**, loaded by `db:setup` from `ONCALL_SLACK_USER_IDS` or added with `db:roster`. The bot cannot remove anyone.
+- **The approval card is drawn from the stored action**, with arguments shown as literal text, never from the model's wording.
