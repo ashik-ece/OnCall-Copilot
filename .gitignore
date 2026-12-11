@@ -1,0 +1,8 @@
+# Secrets: only the example file (variable names, no values) is tracked
+.env
+.env.*
+!.env.example
+
+# Dependencies and OS files
+node_modules/
+.DS_Store
