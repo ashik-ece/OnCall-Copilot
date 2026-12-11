@@ -1,10 +1,11 @@
-// npm run eval -- [--split dev|heldout] [--mode reference|replay|record|live] [--case ID] [--blind-run]
+// npm run eval -- [--split dev|heldout] [--mode reference|replay|record|live|offline] [--case ID] [--blind-run]
+// "offline" replays recordings if there are any, and otherwise plays the hand-written solutions.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { agentSchema, evalSchema, loadConfigOrExit } from '../config.ts';
 import { createProvider } from '../providers/index.ts';
-import { evalsPath, loadCases, SPLITS, type Split } from './dataset.ts';
+import { evalsPath, hasRecordings, loadCases, SPLITS, type Split } from './dataset.ts';
 import { format } from './format.ts';
 import { openHarness } from './harness.ts';
 import { ReplayMiss } from './providers.ts';
@@ -25,9 +26,10 @@ function stop(message: string): never {
 }
 
 const split = values.split as Split;
-const mode = values.mode as Mode;
 if (!SPLITS.includes(split)) stop(`--split must be one of ${SPLITS.join(', ')}.`);
-if (!MODES.includes(mode)) stop(`--mode must be one of ${MODES.join(', ')}.`);
+const offline = (await hasRecordings(split)) ? 'replay' : 'reference';
+const mode = (values.mode === 'offline' ? offline : values.mode) as Mode;
+if (!MODES.includes(mode)) stop(`--mode must be one of ${MODES.join(', ')} or offline.`);
 if (split === 'heldout' && mode === 'record')
   stop('The held-out set is never recorded: recordings invite tuning to it.');
 if (split === 'heldout' && mode === 'live' && !values['blind-run']) {

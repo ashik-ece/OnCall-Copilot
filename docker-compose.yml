@@ -1,8 +1,15 @@
 # Local stack. The passwords are for a database that only listens on 127.0.0.1 and holds synthetic data.
+#   docker compose up --build                   no keys: seed, score the offline evaluation, serve the page
+#   docker compose --profile slack up --build   also run the Slack bot (needs .env)
 name: oncall-copilot
 
 x-database-urls: &database-urls
   ADMIN_DATABASE_URL: postgres://copilot:copilot@db:5432/oncall
+  DATABASE_URL: postgres://copilot_app:copilot_app@db:5432/oncall
+  MCP_DATABASE_URL: postgres://copilot_mcp:copilot_mcp@db:5432/oncall
+
+# Everything except setup runs without the database owner's password.
+x-app-urls: &app-urls
   DATABASE_URL: postgres://copilot_app:copilot_app@db:5432/oncall
   MCP_DATABASE_URL: postgres://copilot_mcp:copilot_mcp@db:5432/oncall
 
@@ -26,10 +33,53 @@ services:
   setup:
     build: .
     command: node src/db/setup.ts
-    environment: *database-urls
+    environment:
+      <<: *database-urls
+      ONCALL_SLACK_USER_IDS: ${ONCALL_SLACK_USER_IDS:-}
     depends_on:
       db:
         condition: service_healthy
 
+  evaluate:
+    build: .
+    # Replays recorded model responses if there are any; otherwise plays the hand-written solutions.
+    command: node src/eval/cli.ts --mode offline
+    environment: *app-urls
+    volumes:
+      - evalresults:/app/evals/results
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+
+  web:
+    build: .
+    command: node src/web/api/main.ts
+    environment:
+      <<: *app-urls
+      WEB_HOST: 0.0.0.0
+      # Safe without a token only because the port below is published on the host's loopback interface.
+      WEB_PUBLISHED_ON_LOOPBACK: 'true'
+    ports:
+      - '127.0.0.1:8788:8788'
+    volumes:
+      - evalresults:/app/evals/results
+    depends_on:
+      evaluate:
+        condition: service_completed_successfully
+
+  slack:
+    profiles: [slack]
+    build: .
+    command: node src/slack/main.ts
+    env_file:
+      - path: .env
+        required: false
+    environment: *app-urls
+    restart: unless-stopped
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+
 volumes:
   pgdata:
+  evalresults:

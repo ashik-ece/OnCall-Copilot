@@ -61,7 +61,11 @@ export function TraceList() {
       {!list.data ? (
         <p className="muted">Loading…</p>
       ) : list.data.traces.length === 0 ? (
-        <p className="muted">No traces here yet.</p>
+        <p className="muted">
+          {filter === 'all'
+            ? 'No requests yet. Evaluation cases keep their own traces: open one from the Evaluation tab.'
+            : 'No traces here yet.'}
+        </p>
       ) : (
         <table>
           <thead>

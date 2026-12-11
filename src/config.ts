@@ -29,19 +29,6 @@ export const mcpSchema = z.object({
   FAULT_INJECT: z.string().default(''),
 });
 
-// DATABASE_URL is optional: with it, each evaluated request is also stored as a trace.
-export const evalSchema = z.object({
-  MCP_DATABASE_URL: postgresUrl,
-  DATABASE_URL: postgresUrl.optional(),
-  // A recording is only replayed for the model and effort it was made with.
-  MODEL: z.string().default('claude-opus-5-5'),
-  EFFORT: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).default('medium'),
-  MAX_STEPS: positive(8),
-  TOKEN_BUDGET: positive(120_000),
-  WALL_CLOCK_MS: positive(120_000),
-  SIM_NOW: z.iso.datetime().default(SEED_NOW),
-});
-
 const agentShape = {
   DATABASE_URL: postgresUrl,
   MCP_DATABASE_URL: postgresUrl,
@@ -56,6 +43,19 @@ const agentShape = {
   SIM_NOW: z.iso.datetime().default(SEED_NOW),
   WEB_BASE_URL: z.url().default('http://127.0.0.1:8788'),
 };
+
+// DATABASE_URL is optional: with it, each evaluated request is also stored as a trace.
+export const evalSchema = z.object({
+  MCP_DATABASE_URL: postgresUrl,
+  DATABASE_URL: postgresUrl.optional(),
+  // The agent's own defaults: a recording is only replayed for the model and effort it was made with.
+  MODEL: agentShape.MODEL,
+  EFFORT: agentShape.EFFORT,
+  MAX_STEPS: positive(8),
+  TOKEN_BUDGET: positive(120_000),
+  WALL_CLOCK_MS: positive(120_000),
+  SIM_NOW: z.iso.datetime().default(SEED_NOW),
+});
 
 const needsApiKey = (config: { PROVIDER: string; ANTHROPIC_API_KEY?: string }, ctx: z.RefinementCtx) => {
   if (config.PROVIDER === 'anthropic' && !config.ANTHROPIC_API_KEY) {

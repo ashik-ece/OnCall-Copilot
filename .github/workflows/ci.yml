@@ -68,9 +68,17 @@ jobs:
       - run: npm run eval:gate
 
   compose:
-    # "docker compose up" must produce a seeded database from a fresh clone.
+    # A fresh clone with no keys must come up with a seeded database, a scored evaluation and the page.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: docker compose run --build --rm setup
+      - run: docker compose up --build -d
       - run: test "$(docker compose exec -T db psql -U copilot -d oncall -tAc 'SELECT count(*) FROM metrics')" = 40340
+      - name: The page is served with an evaluation run in it
+        run: |
+          curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:8788/api/evals |
+            jq -e '.runs[0].split == "dev" and .runs[0].n == 50'
+          curl --fail --silent http://127.0.0.1:8788/ | grep -q 'id="root"'
+      - run: docker compose --profile slack config --quiet
+      - if: failure()
+        run: docker compose logs
