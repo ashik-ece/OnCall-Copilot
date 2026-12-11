@@ -55,3 +55,9 @@ Checked on 2026-12-10 against a copy of the code without its secrets or data: 8 
 - **Echoing the question:** times, dates and IDs from the question are allowed. Plain quantities from the question are allowed only when the answer says the evidence is insufficient.
 - **An unverified draft is never shown.** After one failed repair the user sees which evidence holds up and which values failed.
 - **Second adapter:** a deterministic scripted provider. No second vendor is wired up.
+
+## Slack (Phase 4, reading)
+
+- Follow-ups in a thread get the last 4 questions and answers from the database, so the app needs no history scopes.
+- Link unfurling is off, and all model, record and user text is escaped, so an answer cannot ping a channel or hide a link.
+- A slash command has no message of its own, so the bot's reply repeats the question.

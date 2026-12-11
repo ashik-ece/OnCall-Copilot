@@ -1,0 +1,27 @@
+# Create the app at https://api.slack.com/apps → "Create New App" → "From a manifest".
+# Then: Basic Information → App-Level Tokens → generate one with connections:write (SLACK_APP_TOKEN),
+# and OAuth & Permissions → Install to Workspace → copy the bot token (SLACK_BOT_TOKEN).
+display_information:
+  name: OnCall Copilot
+  description: Incident questions answered with citations; changes need human approval
+features:
+  bot_user:
+    display_name: oncall
+    always_online: true
+  slash_commands:
+    - command: /oncall
+      description: Ask about an incident
+      usage_hint: why did checkout-api fail?
+oauth_config:
+  scopes:
+    bot:
+      - app_mentions:read
+      - commands
+      - chat:write
+settings:
+  event_subscriptions:
+    bot_events:
+      - app_mention
+  interactivity:
+    is_enabled: true
+  socket_mode_enabled: true
