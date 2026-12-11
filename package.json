@@ -17,7 +17,8 @@
     "secrets:scan": "node scripts/secret-scan.ts",
     "db:setup": "node --env-file-if-exists=.env src/db/setup.ts",
     "db:roster": "node --env-file-if-exists=.env src/db/roster.ts",
-    "mcp": "node --env-file-if-exists=.env src/mcp/main.ts"
+    "mcp": "node --env-file-if-exists=.env src/mcp/main.ts",
+    "ask": "node --env-file-if-exists=.env src/agent/cli.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
