@@ -44,7 +44,8 @@ export const getMetric = defineTool({
       max_at: z.string(),
       min_at: z.string(),
     }),
-    points: z.array(z.tuple([z.string(), z.number(), z.number()])).max(MAX_POINTS),
+    // Not a tuple: its JSON Schema form is rejected by the MCP client's validator.
+    points: z.array(z.array(z.union([z.string(), z.number()])).length(3)).max(MAX_POINTS),
   }),
   async run(args, { query }) {
     const from = new Date(args.from);
