@@ -2,9 +2,9 @@
 
 ## Reporting a vulnerability
 
-Please do not open a public issue. Contact the repository owner privately through GitHub, with the
-steps to reproduce and what an attacker could gain. This is a personal project, so there is no
-promised response time.
+Please do not open a public issue. Use **Security → Report a vulnerability** on this repository,
+which reaches the owner privately. Include the steps to reproduce and what an attacker could gain.
+This is a personal project, so there is no promised response time.
 
 ## Supported versions
 
