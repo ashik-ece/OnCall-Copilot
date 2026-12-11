@@ -1,0 +1,35 @@
+# Local stack. The passwords are for a database that only listens on 127.0.0.1 and holds synthetic data.
+name: oncall-copilot
+
+x-database-urls: &database-urls
+  ADMIN_DATABASE_URL: postgres://copilot:copilot@db:5432/oncall
+  DATABASE_URL: postgres://copilot_app:copilot_app@db:5432/oncall
+  MCP_DATABASE_URL: postgres://copilot_mcp:copilot_mcp@db:5432/oncall
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: copilot
+      POSTGRES_PASSWORD: copilot
+      POSTGRES_DB: oncall
+    ports:
+      - '127.0.0.1:5433:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U copilot -d oncall']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  setup:
+    build: .
+    command: node src/db/setup.ts
+    environment: *database-urls
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

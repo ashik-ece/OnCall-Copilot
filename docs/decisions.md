@@ -41,3 +41,9 @@ Checked on 2026-12-10 against a copy of the code without its secrets or data: 8 
 | Setup instructions | Uses `pbpaste` and Node's built-in SQLite | **Missing** macOS and Node 24 requirements. README fixed |
 
 **Decision:** worth a one-line resume mention ("MCP server that serves my Hevy training history to Claude"). No GitHub pin for now: the project is not on GitHub, depends on a private API and implements one of its two intended sources.
+
+## Database (Phase 2)
+
+- **Fixed clock.** The synthetic world ends at `2026-11-20T12:00:00Z` (`SIM_NOW`). The blueprint did not set one; without it "recent deploys" has no meaning and recorded runs cannot be replayed.
+- **Three database roles.** The owner runs migrations and seeding. `copilot_app` runs the bot and approvals. `copilot_mcp` runs the tool server the model drives: it can read incident data and insert a `pending` action, and has no update or delete anywhere.
+- **Audit by trigger.** The database writes an audit row for every state change of a pending action, and rejects transitions that are not part of the state machine. The blueprint puts this in the approval service; in the database it cannot be skipped.
