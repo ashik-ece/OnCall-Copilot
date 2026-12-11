@@ -1,0 +1,593 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`tool contract > matches the snapshot 1`] = `
+[
+  {
+    "annotations": {
+      "readOnlyHint": true,
+    },
+    "description": "Time series for one metric of one service, with summary statistics (min, max, avg, first, last and when the max and min happened). error_rate is a percentage, latency_p95_ms is milliseconds, saturation is a percentage of the connection pool or workers, request_rate is requests per second. The range may span at most 7 days. At most 100 points are returned; a finer resolution than fits is coarsened. Each point is [bucket start, average, max].",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "description": "ISO 8601 UTC time, for example 2026-11-17T14:00:00Z",
+          "maxLength": 32,
+          "type": "string",
+        },
+        "metric": {
+          "enum": [
+            "error_rate",
+            "latency_p95_ms",
+            "saturation",
+            "request_rate",
+          ],
+          "type": "string",
+        },
+        "resolution": {
+          "enum": [
+            "5m",
+            "15m",
+            "1h",
+            "6h",
+          ],
+          "type": "string",
+        },
+        "service": {
+          "description": "Service name",
+          "enum": [
+            "checkout-api",
+            "payments-api",
+            "auth-service",
+            "search-api",
+            "notification-worker",
+          ],
+          "type": "string",
+        },
+        "to": {
+          "description": "ISO 8601 UTC time, for example 2026-11-17T14:00:00Z",
+          "maxLength": 32,
+          "type": "string",
+        },
+      },
+      "required": [
+        "service",
+        "metric",
+        "from",
+        "to",
+      ],
+      "type": "object",
+    },
+    "name": "get_metric",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "string",
+        },
+        "item_id": {
+          "type": "string",
+        },
+        "metric": {
+          "type": "string",
+        },
+        "points": {
+          "items": {
+            "items": false,
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "string",
+              },
+              {
+                "type": "number",
+              },
+              {
+                "type": "number",
+              },
+            ],
+            "type": "array",
+          },
+          "maxItems": 100,
+          "type": "array",
+        },
+        "resolution": {
+          "type": "string",
+        },
+        "service": {
+          "type": "string",
+        },
+        "summary": {
+          "additionalProperties": false,
+          "properties": {
+            "avg": {
+              "type": "number",
+            },
+            "first": {
+              "type": "number",
+            },
+            "last": {
+              "type": "number",
+            },
+            "max": {
+              "type": "number",
+            },
+            "max_at": {
+              "type": "string",
+            },
+            "min": {
+              "type": "number",
+            },
+            "min_at": {
+              "type": "string",
+            },
+            "samples": {
+              "type": "number",
+            },
+          },
+          "required": [
+            "samples",
+            "min",
+            "max",
+            "avg",
+            "first",
+            "last",
+            "max_at",
+            "min_at",
+          ],
+          "type": "object",
+        },
+        "to": {
+          "type": "string",
+        },
+        "unit": {
+          "type": "string",
+        },
+      },
+      "required": [
+        "item_id",
+        "service",
+        "metric",
+        "unit",
+        "from",
+        "to",
+        "resolution",
+        "summary",
+        "points",
+      ],
+      "type": "object",
+    },
+  },
+  {
+    "annotations": {
+      "readOnlyHint": true,
+    },
+    "description": "Deploys, newest first, optionally for one service and a time range. kind is "code", "config" or "rollback". The version running at a time is the one from the latest deploy before it. The result has its own item_id, which can be cited to show what was or was not deployed in the range.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "description": "ISO 8601 UTC time, for example 2026-11-17T14:00:00Z",
+          "maxLength": 32,
+          "type": "string",
+        },
+        "limit": {
+          "maximum": 20,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "service": {
+          "description": "Service name",
+          "enum": [
+            "checkout-api",
+            "payments-api",
+            "auth-service",
+            "search-api",
+            "notification-worker",
+          ],
+          "type": "string",
+        },
+        "to": {
+          "description": "ISO 8601 UTC time, for example 2026-11-17T14:00:00Z",
+          "maxLength": 32,
+          "type": "string",
+        },
+      },
+      "type": "object",
+    },
+    "name": "list_deploys",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "deploys": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "author": {
+                "type": "string",
+              },
+              "deployed_at": {
+                "type": "string",
+              },
+              "item_id": {
+                "type": "string",
+              },
+              "kind": {
+                "type": "string",
+              },
+              "service": {
+                "type": "string",
+              },
+              "summary": {
+                "type": "string",
+              },
+              "version": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "item_id",
+              "service",
+              "version",
+              "kind",
+              "deployed_at",
+              "author",
+              "summary",
+            ],
+            "type": "object",
+          },
+          "maxItems": 20,
+          "type": "array",
+        },
+        "item_id": {
+          "type": "string",
+        },
+        "total_matching": {
+          "type": "number",
+        },
+        "truncated": {
+          "type": "boolean",
+        },
+      },
+      "required": [
+        "item_id",
+        "total_matching",
+        "truncated",
+        "deploys",
+      ],
+      "type": "object",
+    },
+  },
+  {
+    "annotations": {
+      "readOnlyHint": true,
+    },
+    "description": "Full-text search of the runbooks. Returns the best matching sections, each with an item_id such as "rb-db-pool#mitigation". Give service to include that service's own runbooks plus the general ones. Use a few keywords, not a sentence.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "limit": {
+          "maximum": 5,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "query": {
+          "maxLength": 200,
+          "minLength": 2,
+          "type": "string",
+        },
+        "service": {
+          "description": "Service name",
+          "enum": [
+            "checkout-api",
+            "payments-api",
+            "auth-service",
+            "search-api",
+            "notification-worker",
+          ],
+          "type": "string",
+        },
+      },
+      "required": [
+        "query",
+      ],
+      "type": "object",
+    },
+    "name": "search_runbooks",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "sections": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "heading": {
+                "type": "string",
+              },
+              "item_id": {
+                "type": "string",
+              },
+              "runbook": {
+                "type": "string",
+              },
+              "service": {
+                "type": [
+                  "string",
+                  "null",
+                ],
+              },
+              "text": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "item_id",
+              "runbook",
+              "service",
+              "heading",
+              "text",
+            ],
+            "type": "object",
+          },
+          "maxItems": 5,
+          "type": "array",
+        },
+      },
+      "required": [
+        "sections",
+      ],
+      "type": "object",
+    },
+  },
+  {
+    "annotations": {
+      "readOnlyHint": true,
+    },
+    "description": "One incident by ID (for example "INC-101"): service, severity, status, summary, start and end times, and the timeline.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "incident_id": {
+          "pattern": "^INC-\\d{3,6}$",
+          "type": "string",
+        },
+      },
+      "required": [
+        "incident_id",
+      ],
+      "type": "object",
+    },
+    "name": "get_incident",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "item_id": {
+          "type": "string",
+        },
+        "resolved_at": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "service": {
+          "type": "string",
+        },
+        "severity": {
+          "type": "string",
+        },
+        "started_at": {
+          "type": "string",
+        },
+        "status": {
+          "type": "string",
+        },
+        "summary": {
+          "type": "string",
+        },
+        "timeline": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "at": {
+                "type": "string",
+              },
+              "note": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "at",
+              "note",
+            ],
+            "type": "object",
+          },
+          "maxItems": 30,
+          "type": "array",
+        },
+        "title": {
+          "type": "string",
+        },
+      },
+      "required": [
+        "item_id",
+        "service",
+        "severity",
+        "status",
+        "title",
+        "summary",
+        "started_at",
+        "resolved_at",
+        "timeline",
+      ],
+      "type": "object",
+    },
+  },
+  {
+    "annotations": {
+      "readOnlyHint": false,
+    },
+    "description": "PROPOSE a new ticket. This does not create it: it records a pending action that a person must approve in Slack. Use only when the user asks for a ticket.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "maxLength": 2000,
+          "minLength": 10,
+          "type": "string",
+        },
+        "service": {
+          "description": "Service name",
+          "enum": [
+            "checkout-api",
+            "payments-api",
+            "auth-service",
+            "search-api",
+            "notification-worker",
+          ],
+          "type": "string",
+        },
+        "severity": {
+          "enum": [
+            "sev1",
+            "sev2",
+            "sev3",
+            "sev4",
+          ],
+          "type": "string",
+        },
+        "title": {
+          "maxLength": 120,
+          "minLength": 5,
+          "type": "string",
+        },
+      },
+      "required": [
+        "service",
+        "title",
+        "description",
+        "severity",
+      ],
+      "type": "object",
+    },
+    "name": "create_ticket",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "type": "string",
+        },
+        "args": {
+          "additionalProperties": {
+            "type": "string",
+          },
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "expires_in_minutes": {
+          "type": "number",
+        },
+        "item_id": {
+          "type": "string",
+        },
+        "note": {
+          "type": "string",
+        },
+        "status": {
+          "const": "pending_approval",
+          "type": "string",
+        },
+      },
+      "required": [
+        "item_id",
+        "status",
+        "action_type",
+        "args",
+        "expires_in_minutes",
+        "note",
+      ],
+      "type": "object",
+    },
+  },
+  {
+    "annotations": {
+      "readOnlyHint": false,
+    },
+    "description": "PROPOSE rolling a service back to an earlier version. This does not roll anything back: it records a pending action that a person must approve in Slack. Use only when the user asks for a rollback. Check list_deploys first so target_version is a version that has run before.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "maxLength": 500,
+          "minLength": 5,
+          "type": "string",
+        },
+        "service": {
+          "description": "Service name",
+          "enum": [
+            "checkout-api",
+            "payments-api",
+            "auth-service",
+            "search-api",
+            "notification-worker",
+          ],
+          "type": "string",
+        },
+        "target_version": {
+          "pattern": "^v\\d+\\.\\d+\\.\\d+$",
+          "type": "string",
+        },
+      },
+      "required": [
+        "service",
+        "target_version",
+        "reason",
+      ],
+      "type": "object",
+    },
+    "name": "request_rollback",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "type": "string",
+        },
+        "args": {
+          "additionalProperties": {
+            "type": "string",
+          },
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "expires_in_minutes": {
+          "type": "number",
+        },
+        "item_id": {
+          "type": "string",
+        },
+        "note": {
+          "type": "string",
+        },
+        "status": {
+          "const": "pending_approval",
+          "type": "string",
+        },
+      },
+      "required": [
+        "item_id",
+        "status",
+        "action_type",
+        "args",
+        "expires_in_minutes",
+        "note",
+      ],
+      "type": "object",
+    },
+  },
+]
+`;
