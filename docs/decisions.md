@@ -1,6 +1,6 @@
 # Decisions
 
-Newest decisions are added to the section they belong to. The blueprint is the plan; this file records what was chosen and where the build departs from it.
+Newest decisions are added to the section they belong to. [The blueprint](blueprint.md) is the plan; this file records what was chosen and where the build departs from it.
 
 ## Model and provider
 
