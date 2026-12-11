@@ -40,6 +40,7 @@ export function createQuestionHandler(deps: QuestionDeps) {
   const interval = deps.statusIntervalMs ?? 1_000;
 
   return async function handle(incoming: Incoming): Promise<void> {
+    const received = Date.now();
     if (!(await deps.store.firstSight(incoming.eventId))) return;
 
     const { channel, userId } = incoming;
@@ -69,6 +70,7 @@ export function createQuestionHandler(deps: QuestionDeps) {
           text: `${asked}⏳ Working…`,
         });
         const threadTs = incoming.threadTs ?? status.ts;
+        const firstStatusMs = Date.now() - received;
 
         // Slack rate-limits edits: at most one per interval, and always in order.
         let edits = Promise.resolve();
@@ -88,6 +90,10 @@ export function createQuestionHandler(deps: QuestionDeps) {
             history,
             requester: userId,
             traceId,
+            source: 'slack',
+            channel,
+            threadTs,
+            firstStatusMs,
             onStatus,
           });
           message = renderAnswer(result, traceId, deps.webBaseUrl);

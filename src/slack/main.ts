@@ -9,6 +9,7 @@ import { createPool } from '../db/pool.ts';
 import { createProvider } from '../providers/index.ts';
 import { loadPrices } from '../providers/pricing.ts';
 import { createLogger } from '../shared/log.ts';
+import { createTracer } from '../tracing/tracer.ts';
 import { createApprovalFlow, registerApprovals } from './approvals.ts';
 import { createMessenger } from './messenger.ts';
 import { createQuestionHandler } from './question.ts';
@@ -19,20 +20,13 @@ const log = createLogger('slack');
 const config = loadConfigOrExit(slackSchema);
 
 const db = createPool(config.DATABASE_URL);
-const tools = await connectToolHost(
-  stdioToolServer({
-    MCP_DATABASE_URL: config.MCP_DATABASE_URL,
-    SIM_NOW: config.SIM_NOW,
-    TOOL_TIMEOUT_MS: process.env.TOOL_TIMEOUT_MS,
-    ACTION_TTL_MINUTES: process.env.ACTION_TTL_MINUTES,
-    FAULT_INJECT: process.env.FAULT_INJECT,
-  }),
-);
+const tools = await connectToolHost(stdioToolServer({ MCP_DATABASE_URL: config.MCP_DATABASE_URL }));
 const assistant = createAssistant({
   provider: createProvider(config),
   tools,
   prompt: loadSystemPrompt(),
   prices: loadPrices(),
+  tracer: createTracer(db, log),
   now: config.SIM_NOW,
   limits: { maxSteps: config.MAX_STEPS, tokenBudget: config.TOKEN_BUDGET, wallClockMs: config.WALL_CLOCK_MS },
 });
