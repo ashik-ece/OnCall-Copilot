@@ -93,3 +93,12 @@ Checked on 2026-12-10 against a copy of the code without its secrets or data: 8 
 - **A run records** the commit (marked `+dirty` if the tree had changes), prompt hash, question-file hash, model and mode.
 - **Evaluation requests are stored as traces** but left out of the traces list and totals.
 - **Run against a freshly seeded database.** Approving a pending action changes the world the questions describe.
+
+## The CI gate
+
+- **What runs on every pull request** (job `eval-gate`): the dev set against `evals/thresholds.json`, and a check that the held-out hash matches the file and was never rewritten. No model is called.
+- **Without recordings it scores the hand-written solutions only.** That catches regressions in tools, seed data, the verifier, the agent loop and the scorers. It cannot catch anything about a model or the system prompt, and its output says so.
+- **With recordings** it also replays them. A changed prompt, tool definition, model or effort is a miss and fails the job, which forces a deliberate re-record; the re-recorded scores must then meet the thresholds. Set `requireRecordings` to `true` once they are committed, so deleting them fails the job.
+- **What a replay still cannot catch:** the model behaving differently today. That is the manual **Live evaluation** workflow's job.
+- **A failing job does not by itself stop a merge.** That needs branch protection requiring the check, which is not configured here.
+- **Shown to fail:** [pull request 12](https://github.com/ashik-ece/OnCall-Copilot/pull/12) made `list_deploys` return the oldest deploys first; `eval-gate` failed and it was closed unmerged. The blueprint's proof with a damaged system prompt needs recordings, so it has not been done.

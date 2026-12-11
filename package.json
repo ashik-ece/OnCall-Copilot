@@ -23,7 +23,8 @@
     "web": "node --env-file-if-exists=.env src/web/api/main.ts",
     "build:web": "vite build",
     "web:dev": "vite",
-    "eval": "node --env-file-if-exists=.env src/eval/cli.ts"
+    "eval": "node --env-file-if-exists=.env src/eval/cli.ts",
+    "eval:gate": "node --env-file-if-exists=.env src/eval/gate.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

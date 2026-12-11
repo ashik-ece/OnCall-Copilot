@@ -1,0 +1,65 @@
+name: Live evaluation
+
+# Calls the real model, so it spends money. Run it by hand before merging a prompt or model change.
+# It needs the repository secret ANTHROPIC_API_KEY. It covers the dev set only: the held-out set is
+# for one deliberate blind run (docs/blind-run.md).
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: live scores the model; record also saves responses for the replay gate
+        type: choice
+        options: [live, record]
+        default: live
+      runs:
+        description: How many times to run. Quote a live number only from three.
+        type: choice
+        options: ['1', '3']
+        default: '1'
+
+permissions:
+  contents: read
+
+jobs:
+  dev-set:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: copilot
+          POSTGRES_PASSWORD: copilot
+          POSTGRES_DB: oncall
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U copilot" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      ADMIN_DATABASE_URL: postgres://copilot:copilot@127.0.0.1:5433/oncall
+      DATABASE_URL: postgres://copilot_app:copilot_app@127.0.0.1:5433/oncall
+      MCP_DATABASE_URL: postgres://copilot_mcp:copilot_mcp@127.0.0.1:5433/oncall
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run db:setup
+      - name: Evaluate
+        env:
+          # Given to this step only, so nothing that runs during install can read it.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MODE: ${{ inputs.mode }}
+          RUNS: ${{ inputs.runs }}
+        run: |
+          for _ in $(seq "$RUNS"); do
+            npm run eval -- --split dev --mode "$MODE"
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: eval-${{ inputs.mode }}-${{ github.sha }}
+          path: |
+            evals/results/
+            evals/recordings/
+          if-no-files-found: ignore

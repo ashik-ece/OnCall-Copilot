@@ -7,7 +7,13 @@ import type { PriceTable } from '../providers/pricing.ts';
 import type { Provider } from '../providers/types.ts';
 import type { Tracer } from '../tracing/tracer.ts';
 import type { EvalCase, Split } from './dataset.ts';
-import { recordingProvider, referenceProvider, ReplayMiss, replayProvider } from './providers.ts';
+import {
+  recordingProvider,
+  referenceProvider,
+  ReplayMiss,
+  replayProvider,
+  type Requested,
+} from './providers.ts';
 import { byCategory, efficiency, metrics, type CaseOutcome } from './report.ts';
 import { score } from './scorers.ts';
 
@@ -25,6 +31,7 @@ export type RunOptions = {
   now: string;
   recordingsDir: string;
   commit: string;
+  requested: Requested;
   /** Required for live and record. */
   live?: Provider;
   limits?: Partial<AgentLimits>;
@@ -41,13 +48,13 @@ export async function runCases(options: RunOptions) {
 
   for (const test of options.cases) {
     const file = join(options.recordingsDir, split, `${test.id}.json`);
-    const recorder = mode === 'record' ? recordingProvider(options.live!, file) : null;
+    const recorder = mode === 'record' ? recordingProvider(options.live!, file, options.requested) : null;
     const provider =
       recorder ??
       (mode === 'reference'
         ? referenceProvider(test)
         : mode === 'replay'
-          ? await replayProvider(file)
+          ? await replayProvider(file, options.requested)
           : options.live!);
 
     // The agent turns a provider failure into an "error" answer. A replay miss must not be scored: it stops the run.

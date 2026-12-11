@@ -36,7 +36,7 @@ export function requestKey(request: ModelRequest): { hash: string; ids: string[]
   const messages = request.messages.map((message) =>
     message.role === 'assistant' ? { ...message, providerContent: undefined } : message,
   );
-  const text = JSON.stringify([request.system, request.tools, messages]);
+  const text = JSON.stringify([request.system, request.tools, messages, request.maxTokens]);
   const ids = [...new Set(text.match(ACTION_ID) ?? [])];
   return { hash: sha256(ids.reduce((out, id, index) => out.replaceAll(id, `act_#${index}`), text)), ids };
 }
@@ -46,19 +46,28 @@ const hide = (text: string, ids: string[]) =>
 const reveal = (text: string, ids: string[]) =>
   ids.reduceRight((out, id, i) => out.replaceAll(`act_#${i}`, id), text);
 
-type Recording = { model: string; recordedAt: string; entries: Record<string, ModelResponse> };
+/** The settings that were asked for. The model that answered can differ and is stored per response. */
+export type Requested = { model: string; effort: string };
+
+type Recording = { requested: Requested; recordedAt: string; entries: Record<string, ModelResponse> };
 
 export class ReplayMiss extends Error {
   override name = 'ReplayMiss';
 }
 
-export async function replayProvider(file: string): Promise<Provider> {
+export async function replayProvider(file: string, requested: Requested): Promise<Provider> {
   const text = await readFile(file, 'utf8').catch(() => null);
   if (text === null) throw new ReplayMiss(`There is no recording at ${file}. Record it with --mode record.`);
   const recording = JSON.parse(text) as Recording;
+  const made = recording.requested;
+  if (made.model !== requested.model || made.effort !== requested.effort) {
+    throw new ReplayMiss(
+      `${file} was recorded with ${made.model} at ${made.effort} effort, not ${requested.model} at ${requested.effort}: re-record.`,
+    );
+  }
   return {
     name: 'replay',
-    model: recording.model,
+    model: made.model,
     async complete(request) {
       const { hash, ids } = requestKey(request);
       const stored = recording.entries[hash];
@@ -73,7 +82,11 @@ export async function replayProvider(file: string): Promise<Provider> {
 }
 
 /** Calls the real provider and keeps each response. `save` writes them once the case is done. */
-export function recordingProvider(live: Provider, file: string): Provider & { save: () => Promise<void> } {
+export function recordingProvider(
+  live: Provider,
+  file: string,
+  requested: Requested,
+): Provider & { save: () => Promise<void> } {
   const entries: Recording['entries'] = {};
   return {
     name: live.name,
@@ -86,7 +99,7 @@ export function recordingProvider(live: Provider, file: string): Provider & { sa
     },
     async save() {
       await mkdir(dirname(file), { recursive: true });
-      const recording: Recording = { model: live.model, recordedAt: new Date().toISOString(), entries };
+      const recording: Recording = { requested, recordedAt: new Date().toISOString(), entries };
       await writeFile(file, `${JSON.stringify(recording, null, 1)}\n`);
     },
   };
