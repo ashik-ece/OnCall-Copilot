@@ -3,6 +3,24 @@
   "version": "0.1.0",
   "private": true,
   "description": "Slack incident-response assistant on synthetic data: the model proposes, code verifies, a human decides",
+  "keywords": [
+    "incident-response",
+    "slack-bot",
+    "mcp",
+    "llm-agents",
+    "llm-evaluation",
+    "human-in-the-loop"
+  ],
+  "homepage": "https://github.com/ashik-ece/OnCall-Copilot#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ashik-ece/OnCall-Copilot.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ashik-ece/OnCall-Copilot/issues"
+  },
+  "author": "John",
+  "license": "UNLICENSED",
   "type": "module",
   "engines": {
     "node": ">=24"
