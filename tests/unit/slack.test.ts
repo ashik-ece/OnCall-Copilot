@@ -40,7 +40,10 @@ function memoryStore(): SlackStore {
   };
 }
 
-function setup(ask: QuestionDeps['assistant']['ask'] = async () => result()) {
+function setup(
+  ask: QuestionDeps['assistant']['ask'] = async () => result(),
+  overrides: Partial<QuestionDeps> = {},
+) {
   const posted: Parameters<Messenger['post']>[0][] = [];
   const updated: Parameters<Messenger['update']>[0][] = [];
   const logs: string[] = [];
@@ -57,6 +60,7 @@ function setup(ask: QuestionDeps['assistant']['ask'] = async () => result()) {
     webBaseUrl: 'http://127.0.0.1:8788',
     maxConcurrent: 2,
     statusIntervalMs: 0,
+    ...overrides,
   });
   return { handle, asked, posted, updated, logs };
 }
@@ -89,6 +93,41 @@ describe('question handling', () => {
     const blocks = JSON.stringify(updated.at(-1)!.blocks);
     expect(blocks).toContain('[1] `dep-1007` checkout-api v2.41.0');
     expect(blocks).toMatch(/<http:\/\/127\.0\.0\.1:8788\/#\/trace\/tr_[0-9a-f]+\|tr_[0-9a-f]+>/);
+  });
+
+  it('gives the model the characters the user typed, not Slack entities', async () => {
+    const { handle, asked } = setup();
+    await handle(mention('<@UBOT> was error_rate &gt; 5% &amp; p95 &lt; 2s? literally &amp;lt;'));
+    expect(asked.mock.calls[0][0].question).toBe('was error_rate > 5% & p95 < 2s? literally &lt;');
+  });
+
+  it('keeps the answer when the thread history cannot be saved', async () => {
+    const store = { ...memoryStore(), addTurn: async () => Promise.reject(new Error('db down')) };
+    const { handle, updated } = setup(undefined, { store });
+    await handle(mention('what happened?'));
+    expect(updated.at(-1)!.text).toBe('It peaked at 9.4%.');
+  });
+
+  it('says so when the final answer is rejected, instead of leaving "Working…"', async () => {
+    const updated: string[] = [];
+    const messenger: Messenger = {
+      post: async () => ({ ts: '1' }),
+      update: async ({ text, blocks }) => {
+        if (blocks) throw new Error('invalid_blocks');
+        updated.push(text);
+      },
+    };
+    const { handle } = setup(undefined, { messenger });
+    await handle(mention('what happened?'));
+    expect(updated.at(-1)).toMatch(/Something went wrong.*Trace `tr_[0-9a-f]+`/);
+  });
+
+  it('replies even when the event cannot be recorded', async () => {
+    const store = { ...memoryStore(), firstSight: async () => Promise.reject(new Error('db down')) };
+    const { handle, posted, asked } = setup(undefined, { store });
+    await handle(mention('what happened?'));
+    expect(posted.at(-1)!.text).toContain('Something went wrong');
+    expect(asked).not.toHaveBeenCalled();
   });
 
   it('passes earlier turns of the thread to a follow-up', async () => {
@@ -149,6 +188,13 @@ describe('question handling', () => {
     expect(JSON.stringify(updated.at(-1)!.blocks)).toContain('<@U1> asked: why &lt;b&gt;?');
   });
 
+  it('keeps a long question inside the context block limit', async () => {
+    const { handle, updated } = setup();
+    await handle(mention('<'.repeat(1_900), { threadTs: undefined }));
+    const [first] = updated.at(-1)!.blocks as { elements: { text: string }[] }[];
+    expect(first.elements[0].text.length).toBeLessThanOrEqual(3_000);
+  });
+
   it('falls back to a private reply when it cannot post in the channel', async () => {
     const fallback = vi.fn(async () => {});
     const { handle } = setup();
@@ -183,6 +229,16 @@ describe('rendering', () => {
     const message = renderAnswer(result({ answer: 'x'.repeat(5_000) }), 'tr_1', 'http://w');
     expect(message.text.length).toBeLessThanOrEqual(3_000);
     expect(JSON.stringify(message.blocks)).toContain('Truncated. The full answer is in the trace.');
+  });
+
+  it('stays inside the block limit when escaping makes the text longer', () => {
+    for (const answer of ['> '.repeat(1_400), 'a&'.repeat(1_400), `${'x'.repeat(2_797)}<<<`]) {
+      const message = renderAnswer(result({ answer }), 'tr_1', 'http://w');
+      const [section] = message.blocks as { text: { text: string } }[];
+      expect(section.text.text.length).toBeLessThanOrEqual(3_000);
+      expect(section.text.text).not.toMatch(/&(?!amp;|lt;|gt;)/);
+      expect(section.text.text).toContain('Truncated');
+    }
   });
 
   it('labels answers that did not fully succeed', () => {

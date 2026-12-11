@@ -19,21 +19,26 @@ export type Verdict = {
 };
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-const MONTH = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?';
+// Whole month words only: "declined 12" and "maybe 3" are not dates. "May" needs its capital,
+// or "only 5 may be affected" would be one.
+const MONTH_NAMES =
+  '[Jj]an(?:uary)?|[Ff]eb(?:ruary)?|[Mm]ar(?:ch)?|[Aa]pr(?:il)?|May|[Jj]une?|[Jj]uly?|[Aa]ug(?:ust)?|' +
+  '[Ss]ep(?:t(?:ember)?)?|[Oo]ct(?:ober)?|[Nn]ov(?:ember)?|[Dd]ec(?:ember)?';
+const MONTH = `(${MONTH_NAMES})(?![A-Za-z])\\.?`;
 const DAY = '(\\d{1,2})(?:st|nd|rd|th)?';
 
 // Order matters: each pattern removes what it matched, so later ones do not see its digits.
 const PATTERNS = {
   timestamp: /(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?Z?/g,
   isoDate: /\b(\d{4})-(\d{2})-(\d{2})\b/g,
-  dayMonth: new RegExp(`\\b${DAY}(?:\\s+of)?\\s+${MONTH}(?:,?\\s+(\\d{4}))?\\b`, 'gi'),
-  monthDay: new RegExp(`\\b${MONTH}\\s+${DAY}(?!\\d)(?:,?\\s+(\\d{4}))?\\b`, 'gi'),
+  dayMonth: new RegExp(`\\b${DAY}(?:\\s+of)?\\s+${MONTH}(?:,?\\s+(\\d{4})\\b)?`, 'g'),
+  monthDay: new RegExp(`\\b${MONTH}\\s+${DAY}(?![A-Za-z\\d])(?:,?\\s+(\\d{4})\\b)?`, 'g'),
   time: /\b([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?\b/g,
   identifier: /\b(?:v\d+\.\d+\.\d+|INC-\d+|dep-\d+|TKT-\d+|act_[0-9a-f]+)\b/gi,
   // Labels that contain digits but state no quantity: p95, sev2, 5xx, c1.
   label: /\b(?:p\d{2}|sev[1-4]|[1-5]xx|c\d+)\b/gi,
   listMarker: /^\s*\d+[.)]\s/gm,
-  footnote: /\[\d+\]/g,
+  footnote: /\[\d{1,2}\]/g,
   number: /(?<![A-Za-z_\d])\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?<![A-Za-z_\d.])\d+(?:\.\d+)?/g,
 };
 

@@ -14,6 +14,8 @@ export type PendingAction = {
   state: ActionState;
   expiresAt: Date;
   decidedBy: string | null;
+  /** The ticket or deploy an executed action created. */
+  record: string | null;
   cardChannel: string | null;
   cardTs: string | null;
 };
@@ -38,6 +40,7 @@ type Row = {
   state: ActionState;
   expires_at: Date;
   decided_by: string | null;
+  record_id: string | null;
   card_channel: string | null;
   card_ts: string | null;
 };
@@ -51,6 +54,7 @@ const toAction = (row: Row): PendingAction => ({
   state: row.state,
   expiresAt: row.expires_at,
   decidedBy: row.decided_by,
+  record: row.record_id,
   cardChannel: row.card_channel,
   cardTs: row.card_ts,
 });
@@ -79,14 +83,22 @@ export function createApprovalService(deps: {
   }
 
   /** Compare-and-set: succeeds only from the expected state. */
-  async function move(client: Tx, action: PendingAction, from: ActionState, to: ActionState, actor: string) {
+  async function move(
+    client: Tx,
+    action: PendingAction,
+    from: ActionState,
+    to: ActionState,
+    actor: string,
+    record: string | null = null,
+  ) {
     const decision = from === 'pending' && actor !== 'system';
     const { rows } = await client.query<Row>(
       `UPDATE pending_actions SET state = $3, updated_by = $4
          ${decision ? ', decided_by = $4, decided_at = now()' : ''}
          ${to === 'executed' ? ', executed_at = now()' : ''}
+         , record_id = coalesce($5, record_id)
        WHERE id = $1 AND state = $2 RETURNING *`,
-      [action.id, from, to, actor],
+      [action.id, from, to, actor, record],
     );
     if (!rows[0]) throw new Error(`Action ${action.id} was no longer ${from}.`);
     return toAction(rows[0]);
@@ -176,7 +188,8 @@ export function createApprovalService(deps: {
     // One transaction: the action is never left approved but not executed.
     const approved = await move(client, action, 'pending', 'approved', userId);
     const record = await execute(client, approved, userId);
-    return { kind: 'executed', record, action: await move(client, approved, 'approved', 'executed', userId) };
+    const executed = await move(client, approved, 'approved', 'executed', userId, record);
+    return { kind: 'executed', record, action: executed };
   }
 
   return {

@@ -151,6 +151,7 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
   let verdict: Verdict | null = null;
   let draft: Submission | null = null;
   let repaired = false;
+  let timedOut = false;
 
   const proposals = () =>
     calls.flatMap((call) => {
@@ -222,6 +223,8 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
         });
         return response;
       } catch (error) {
+        // The timer and the clock can disagree by a millisecond, so remember which one fired.
+        timedOut ||= signal.aborted;
         const retryable = error instanceof ProviderError && error.retryable;
         await emit({
           type: 'model',
@@ -299,12 +302,15 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
       if (response.stopReason === 'refusal') {
         return finish('refused', 'The model declined to answer this request. Try rephrasing it.');
       }
-      messages.push({
-        role: 'assistant',
-        text: response.text,
-        toolCalls: response.toolCalls,
-        providerContent: response.providerContent,
-      });
+      // A turn with neither words nor tool calls is left out: the API rejects an empty message.
+      if (response.toolCalls.length > 0 || response.text.trim()) {
+        messages.push({
+          role: 'assistant',
+          text: response.text,
+          toolCalls: response.toolCalls,
+          providerContent: response.providerContent,
+        });
+      }
 
       if (response.toolCalls.length === 0) {
         if (nudged) return finish('unverified', `I couldn't produce a checkable answer.\n${findings()}`);
@@ -401,7 +407,7 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
     );
   } catch (error) {
     if (!(error instanceof ProviderError)) throw error;
-    if (Date.now() >= deadline) return outOfBudget('time limit');
+    if (timedOut || Date.now() >= deadline) return outOfBudget('time limit');
     return finish('error', `I couldn't reach the model service. Try again in a minute.\n${findings()}`);
   }
 }

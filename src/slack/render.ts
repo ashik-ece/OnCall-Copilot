@@ -13,6 +13,10 @@ export const escape = (text: string) =>
 
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
+/** Cuts escaped text to a block limit without leaving half of an entity such as "&amp;". */
+export const clipEscaped = (text: string, max: number) =>
+  text.length > max ? `${text.slice(0, max - 1).replace(/&[a-z]*$/, '')}…` : text;
+
 export const traceLink = (webBaseUrl: string, traceId: string) =>
   `<${webBaseUrl}/#/trace/${traceId}|${traceId}>`;
 
@@ -27,10 +31,11 @@ const LABELS: Partial<Record<AgentStatus, string>> = {
 };
 
 export function renderAnswer(result: AgentResult, traceId: string, webBaseUrl: string): Message {
-  const truncated = result.answer.length > MAX_ANSWER;
+  // Measured after escaping, which can make text several times longer.
+  const escaped = escape(result.answer);
   const body =
-    escape(clip(result.answer, MAX_ANSWER)) +
-    (truncated ? '\n_Truncated. The full answer is in the trace._' : '');
+    clipEscaped(escaped, MAX_ANSWER) +
+    (escaped.length > MAX_ANSWER ? '\n_Truncated. The full answer is in the trace._' : '');
   const footnotes = result.citations
     .slice(0, MAX_FOOTNOTES)
     .map(

@@ -18,6 +18,7 @@ const action = (extra: Partial<PendingAction> = {}): PendingAction => ({
   state: 'pending',
   expiresAt: new Date('2026-11-20T12:15:00Z'),
   decidedBy: null,
+  record: null,
   cardChannel: 'C1',
   cardTs: '200.1',
   ...extra,
@@ -88,7 +89,7 @@ describe('button clicks', () => {
   });
 
   it('redraws the card without buttons after execution', async () => {
-    const done = action({ state: 'executed', decidedBy: 'U9' });
+    const done = action({ state: 'executed', decidedBy: 'U9', record: 'dep-2001' });
     const { click, whisper, updated } = setup({ kind: 'executed', action: done, record: 'dep-2001' });
     await click();
     expect(whisper).not.toHaveBeenCalled();
@@ -97,6 +98,13 @@ describe('button clicks', () => {
       'Approved by <@U9> and executed. Recorded as dep-2001.',
     );
     expect(buttons(updated[0])).toEqual([]);
+  });
+
+  it('keeps the record on the card when a second click redraws it', async () => {
+    const done = action({ state: 'executed', decidedBy: 'U9', record: 'dep-2001' });
+    const { click, updated } = setup({ kind: 'already_decided', action: done });
+    await click();
+    expect(JSON.stringify(updated[0].blocks)).toContain('Recorded as dep-2001.');
   });
 
   it('repairs a stale card', async () => {

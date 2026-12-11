@@ -74,7 +74,10 @@ services:
     env_file:
       - path: .env
         required: false
-    environment: *app-urls
+    environment:
+      <<: *app-urls
+      # .env may hold the owner's password for running locally. The bot must not receive it.
+      ADMIN_DATABASE_URL: ''
     restart: unless-stopped
     depends_on:
       setup:

@@ -19,7 +19,7 @@ function status(action: PendingAction, note?: string): string {
   const text = {
     pending: 'Waiting for someone on the on-call roster.',
     approved: `Approved${who}.`,
-    executed: `✅ Approved${who} and executed.`,
+    executed: `✅ Approved${who} and executed.${action.record ? ` Recorded as ${action.record}.` : ''}`,
     rejected: `❌ Rejected${who}. Nothing was executed.`,
     expired: '⌛ Expired. Nothing was executed.',
   }[action.state];
@@ -107,12 +107,16 @@ export function createApprovalFlow(deps: {
       /** A message only the person who clicked can see. */
       whisper: (text: string) => Promise<unknown>;
     }): Promise<Outcome> {
+      const received = Date.now();
       const outcome = await service.decide(click.actionId, click.userId, click.decision);
       const refusal = PRIVATE[outcome.kind];
       if (refusal) await click.whisper(refusal);
       // A refused person changes nothing, including the card.
-      if (outcome.kind === 'executed') await redraw(outcome.action, `Recorded as ${outcome.record}.`);
-      else if (outcome.kind === 'superseded')
+      if (outcome.kind === 'executed') {
+        await redraw(outcome.action);
+        // Approval-to-action latency: from the click arriving to the card showing the result.
+        deps.log.info('action executed', { actionId: click.actionId, ms: Date.now() - received });
+      } else if (outcome.kind === 'superseded')
         await redraw(outcome.action, `It now runs ${outcome.currentVersion}.`);
       else if (outcome.kind !== 'not_found' && outcome.action.state !== 'pending')
         await redraw(outcome.action);

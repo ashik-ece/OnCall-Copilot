@@ -2,7 +2,15 @@
 import { newTraceId, type Assistant } from '../agent/assistant.ts';
 import type { Logger } from '../shared/log.ts';
 import { createLimiter } from './limiter.ts';
-import { context, escape, renderAnswer, renderFailure, statusLine, type Message } from './render.ts';
+import {
+  clipEscaped,
+  context,
+  escape,
+  renderAnswer,
+  renderFailure,
+  statusLine,
+  type Message,
+} from './render.ts';
 import type { SlackStore } from './store.ts';
 
 export type Messenger = {
@@ -35,20 +43,31 @@ export type QuestionDeps = {
 
 const MAX_QUESTION = 2_000;
 
+// Slack sends &, < and > as entities. "&amp;" is undone last, so a typed "&lt;" survives.
+const unescape = (text: string) =>
+  text.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
+
 export function createQuestionHandler(deps: QuestionDeps) {
   const limiter = createLimiter(deps.maxConcurrent);
   const interval = deps.statusIntervalMs ?? 1_000;
 
   return async function handle(incoming: Incoming): Promise<void> {
     const received = Date.now();
-    if (!(await deps.store.firstSight(incoming.eventId))) return;
-
     const { channel, userId } = incoming;
-    const question = incoming.text
-      .replace(/<@[A-Z0-9_]+(\|[^>]*)?>/g, '')
+    const reply = (text: string) => deps.messenger.post({ channel, threadTs: incoming.threadTs, text });
+
+    try {
+      if (!(await deps.store.firstSight(incoming.eventId))) return;
+    } catch (error) {
+      const traceId = newTraceId();
+      deps.log.error('could not record the event', { traceId, error });
+      await reply(renderFailure(traceId).text).catch(() => {});
+      return;
+    }
+
+    const question = unescape(incoming.text.replace(/<@[A-Z0-9_]+(\|[^>]*)?>/g, ''))
       .trim()
       .slice(0, MAX_QUESTION);
-    const reply = (text: string) => deps.messenger.post({ channel, threadTs: incoming.threadTs, text });
 
     try {
       if (!question)
@@ -97,7 +116,10 @@ export function createQuestionHandler(deps: QuestionDeps) {
             onStatus,
           });
           message = renderAnswer(result, traceId, deps.webBaseUrl);
-          await deps.store.addTurn(channel, threadTs, { question, answer: result.answer });
+          // Without it a follow-up lacks context, which is no reason to lose this answer.
+          await deps.store
+            .addTurn(channel, threadTs, { question, answer: result.answer })
+            .catch((error) => deps.log.error('could not save the thread turn', { traceId, error }));
         } catch (error) {
           // The details go to the log. Slack only gets the trace ID.
           deps.log.error('question failed', { traceId, error });
@@ -106,8 +128,17 @@ export function createQuestionHandler(deps: QuestionDeps) {
 
         await edits;
         // A slash command leaves no message of its own, so keep the question visible above the answer.
-        const blocks = message.blocks && asked ? [context(asked.trim()), ...message.blocks] : message.blocks;
-        await deps.messenger.update({ channel, ts: status.ts, text: asked + message.text, blocks });
+        const blocks =
+          message.blocks && asked
+            ? [context(clipEscaped(asked.trim(), 2_900)), ...message.blocks]
+            : message.blocks;
+        try {
+          await deps.messenger.update({ channel, ts: status.ts, text: asked + message.text, blocks });
+        } catch (error) {
+          // The status line must not be left saying "Working…".
+          deps.log.error('could not post the answer', { traceId, error });
+          await deps.messenger.update({ channel, ts: status.ts, text: renderFailure(traceId).text });
+        }
         // A proposal may have been recorded even if the answer then failed.
         await deps.afterAnswer?.({ traceId, channel, threadTs });
       } finally {

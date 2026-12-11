@@ -111,6 +111,26 @@ describe('verifier', () => {
     ).toEqual([]);
   });
 
+  it.each([
+    'Errors declined 12% after the rollback.',
+    'Latency decreased 40 ms.',
+    'Maybe 3 deploys matter.',
+    'It marked 2 hosts and separately 4 more.',
+    'Only 5 may be affected.',
+    'The sept 3rd party 8 novel 9 junction 4.',
+  ])('does not read an ordinary word as a month: %s', (text) => {
+    expect(extractFacts(text).dates.filter((date) => !date.endsWith('-09-03'))).toEqual([]);
+  });
+
+  it('still reads dates written with a month name', () => {
+    const dates = extractFacts('Nov 20, 3 December, Sept 5, May 7, 2 May, mar. 4').dates;
+    expect(dates.sort()).toEqual(['*-03-04', '*-05-02', '*-05-07', '*-09-05', '*-11-20', '*-12-03']);
+  });
+
+  it('checks a large number in brackets, which is not a footnote', () => {
+    expect(extractFacts('see [1] and [500]').numbers).toEqual(['500']);
+  });
+
   it('does not read digits inside identifiers as quantities', () => {
     expect(extractFacts('INC-101 and dep-1007 hit p95 on v2.41.0').numbers).toEqual([]);
   });

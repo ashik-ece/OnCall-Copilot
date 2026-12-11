@@ -14,20 +14,24 @@ export function redactString(value: string): string {
   return TOKEN_PATTERNS.reduce((out, [pattern, replacement]) => out.replace(pattern, replacement), value);
 }
 
-export function redact(value: unknown, seen = new WeakSet<object>()): unknown {
+export function redact(value: unknown, ancestors = new Set<object>()): unknown {
   if (typeof value === 'string') return redactString(value);
   if (value === null || typeof value !== 'object') return value;
   if (value instanceof Date) return value;
   if (value instanceof Error) {
     return { name: value.name, message: redactString(value.message) };
   }
-  if (seen.has(value)) return '[circular]';
-  seen.add(value);
-  if (Array.isArray(value)) return value.map((item) => redact(item, seen));
-  return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [
-      key,
-      typeof item === 'string' && SECRET_KEY.test(key) ? '[redacted]' : redact(item, seen),
-    ]),
-  );
+  // Only an object that contains itself is circular. One that merely appears twice is kept.
+  if (ancestors.has(value)) return '[circular]';
+  ancestors.add(value);
+  const copy = Array.isArray(value)
+    ? value.map((item) => redact(item, ancestors))
+    : Object.fromEntries(
+        Object.entries(value).map(([key, item]) => [
+          redactString(key),
+          typeof item === 'string' && SECRET_KEY.test(key) ? '[redacted]' : redact(item, ancestors),
+        ]),
+      );
+  ancestors.delete(value);
+  return copy;
 }
